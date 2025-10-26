@@ -3,35 +3,48 @@
 ## System Components Overview
 
 ```mermaid
-C4Context
-    title System Context Diagram - Payment Gateway
-
-    Person(customer, "Customer", "End user making payments")
-    Person(merchant, "Merchant", "Business receiving payments")
+graph TB
+    subgraph "Actors"
+        Customer[Customer<br/>End user making payments]
+        Merchant[Merchant<br/>Business receiving payments]
+    end
     
-    System(paymentGW, "Payment Gateway", "Processes payments across multiple providers")
+    subgraph "Payment Gateway System"
+        PaymentGW[Payment Gateway<br/>Processes payments across multiple providers]
+    end
     
-    System_Ext(stripe, "Stripe", "International payment processing")
-    System_Ext(paypal, "PayPal", "International payment processing")
-    System_Ext(zalopay, "ZaloPay", "Vietnam local payment processing")
-    System_Ext(vnpay, "VNPay", "Vietnam local payment processing")
+    subgraph "External Payment Providers"
+        Stripe[Stripe<br/>International payment processing]
+        PayPal[PayPal<br/>International payment processing]
+        ZaloPay[ZaloPay<br/>Vietnam local payment processing]
+        VNPay[VNPay<br/>Vietnam local payment processing]
+    end
     
-    System_Ext(datadog, "Datadog", "Monitoring and observability")
+    subgraph "Monitoring"
+        Datadog[Datadog<br/>Monitoring and observability]
+    end
     
-    Rel(customer, paymentGW, "Makes payments", "HTTPS")
-    Rel(merchant, paymentGW, "Manages payments", "HTTPS")
+    Customer -->|Makes payments<br/>HTTPS| PaymentGW
+    Merchant -->|Manages payments<br/>HTTPS| PaymentGW
     
-    Rel(paymentGW, stripe, "Processes payments", "HTTPS/REST")
-    Rel(paymentGW, paypal, "Processes payments", "HTTPS/REST")
-    Rel(paymentGW, zalopay, "Processes payments", "HTTPS/REST")
-    Rel(paymentGW, vnpay, "Processes payments", "HTTPS/REST")
+    PaymentGW -->|Processes payments<br/>HTTPS/REST| Stripe
+    PaymentGW -->|Processes payments<br/>HTTPS/REST| PayPal
+    PaymentGW -->|Processes payments<br/>HTTPS/REST| ZaloPay
+    PaymentGW -->|Processes payments<br/>HTTPS/REST| VNPay
     
-    Rel(stripe, paymentGW, "Sends webhooks", "HTTPS")
-    Rel(paypal, paymentGW, "Sends webhooks", "HTTPS")
-    Rel(zalopay, paymentGW, "Sends callbacks", "HTTPS")
-    Rel(vnpay, paymentGW, "Sends IPN", "HTTPS")
+    Stripe -.->|Sends webhooks<br/>HTTPS| PaymentGW
+    PayPal -.->|Sends webhooks<br/>HTTPS| PaymentGW
+    ZaloPay -.->|Sends callbacks<br/>HTTPS| PaymentGW
+    VNPay -.->|Sends IPN<br/>HTTPS| PaymentGW
     
-    Rel(paymentGW, datadog, "Sends metrics & traces", "UDP/TCP")
+    PaymentGW -->|Sends metrics & traces<br/>UDP/TCP| Datadog
+    
+    style PaymentGW fill:#4caf50
+    style Stripe fill:#6772e5
+    style PayPal fill:#0070ba
+    style ZaloPay fill:#0068ff
+    style VNPay fill:#e30613
+    style Datadog fill:#632ca6
 ```
 
 ## Container Diagram
