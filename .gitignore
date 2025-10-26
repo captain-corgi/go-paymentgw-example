@@ -1,0 +1,82 @@
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+coverage.txt
+coverage.html
+
+# Go workspace file
+go.work
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# IDE specific files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Build output
+/bin/
+/dist/
+/build/
+server
+migrate
+
+# Logs
+*.log
+logs/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Temporary files
+tmp/
+temp/
+
+# Vendor
+vendor/
+
+# Documentation build
+/site/
+
+# Migration rollback backup
+*.backup
+
+# Test cache
+.testcache/
+
+# OS specific
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Docker volumes
+.docker/
+docker-compose.override.yml
+
+# Datadog
+.dd/
+
+# Generated mocks
+**/mocks/mock_*.go
+
+# Local config overrides
+config.local.yaml
+config.*.local.yaml
+

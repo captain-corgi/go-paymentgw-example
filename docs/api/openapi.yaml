@@ -1,0 +1,528 @@
+openapi: 3.0.3
+info:
+  title: Payment Gateway API
+  description: Multi-provider payment gateway supporting Stripe, PayPal, ZaloPay, and VNPay
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@example.com
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Development server
+  - url: https://api.example.com/api/v1
+    description: Production server
+
+security:
+  - ApiKeyAuth: []
+
+tags:
+  - name: Payments
+    description: Payment operations
+  - name: Refunds
+    description: Refund operations
+  - name: Webhooks
+    description: Webhook endpoints for payment providers
+  - name: Health
+    description: Health and monitoring endpoints
+
+paths:
+  /payments:
+    post:
+      tags:
+        - Payments
+      summary: Create a payment
+      description: Create a new payment transaction
+      operationId: createPayment
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePaymentRequest'
+      responses:
+        '201':
+          description: Payment created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    get:
+      tags:
+        - Payments
+      summary: List payments
+      description: Retrieve a list of payments with optional filters
+      operationId: listPayments
+      parameters:
+        - name: customer_id
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, processing, succeeded, failed, cancelled]
+        - name: provider
+          in: query
+          schema:
+            type: string
+            enum: [stripe, paypal, zalopay, vnpay, mock]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: List of payments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /payments/{id}:
+    get:
+      tags:
+        - Payments
+      summary: Get payment by ID
+      description: Retrieve payment details
+      operationId: getPayment
+      parameters:
+        - $ref: '#/components/parameters/PaymentId'
+      responses:
+        '200':
+          description: Payment details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /refunds:
+    post:
+      tags:
+        - Refunds
+      summary: Create a refund
+      description: Create a refund for a completed payment
+      operationId: createRefund
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRefundRequest'
+      responses:
+        '201':
+          description: Refund created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /refunds/{id}:
+    get:
+      tags:
+        - Refunds
+      summary: Get refund by ID
+      description: Retrieve refund details
+      operationId: getRefund
+      parameters:
+        - $ref: '#/components/parameters/RefundId'
+      responses:
+        '200':
+          description: Refund details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /webhooks/stripe:
+    post:
+      tags:
+        - Webhooks
+      summary: Stripe webhook
+      description: Receive webhooks from Stripe
+      operationId: stripeWebhook
+      parameters:
+        - name: Stripe-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Webhook received
+        '400':
+          description: Invalid signature
+
+  /webhooks/paypal:
+    post:
+      tags:
+        - Webhooks
+      summary: PayPal webhook
+      description: Receive webhooks from PayPal
+      operationId: paypalWebhook
+      responses:
+        '200':
+          description: Webhook received
+
+  /webhooks/zalopay:
+    post:
+      tags:
+        - Webhooks
+      summary: ZaloPay callback
+      description: Receive callbacks from ZaloPay
+      operationId: zalopayCallback
+      responses:
+        '200':
+          description: Callback received
+
+  /webhooks/vnpay:
+    post:
+      tags:
+        - Webhooks
+      summary: VNPay IPN
+      description: Receive Instant Payment Notifications from VNPay
+      operationId: vnpayIPN
+      responses:
+        '200':
+          description: IPN received
+
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Health check
+      description: Basic health check
+      operationId: healthCheck
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  timestamp:
+                    type: string
+                    format: date-time
+
+  /ready:
+    get:
+      tags:
+        - Health
+      summary: Readiness check
+      description: Check if service is ready to accept traffic
+      operationId: readinessCheck
+      security: []
+      responses:
+        '200':
+          description: Service is ready
+        '503':
+          description: Service is not ready
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: 'Use "Bearer YOUR_API_KEY"'
+
+  parameters:
+    PaymentId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Payment ID
+
+    RefundId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Refund ID
+
+    IdempotencyKey:
+      name: X-Idempotency-Key
+      in: header
+      schema:
+        type: string
+      description: Unique key for idempotent requests
+
+  schemas:
+    CreatePaymentRequest:
+      type: object
+      required:
+        - amount
+        - currency
+        - provider
+      properties:
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+          example: 10000
+        currency:
+          type: string
+          enum: [USD, VND, EUR]
+          example: VND
+        provider:
+          type: string
+          enum: [stripe, paypal, zalopay, vnpay, mock]
+          example: vnpay
+        payment_method:
+          type: string
+          enum: [card, bank_transfer, wallet, qr_code]
+          example: bank_transfer
+        customer:
+          $ref: '#/components/schemas/Customer'
+        metadata:
+          type: object
+          additionalProperties: true
+        return_url:
+          type: string
+          format: uri
+        cancel_url:
+          type: string
+          format: uri
+
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+          example: pay_1a2b3c4d
+        payment_id:
+          type: string
+          example: PAY-20240101-ABC123
+        status:
+          type: string
+          enum: [pending, processing, succeeded, failed, cancelled]
+        amount:
+          type: number
+          format: double
+        currency:
+          type: string
+        provider:
+          type: string
+        provider_transaction_id:
+          type: string
+        payment_method:
+          type: string
+        payment_url:
+          type: string
+          format: uri
+        customer:
+          $ref: '#/components/schemas/Customer'
+        metadata:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        processed_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+
+    PaymentList:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    CreateRefundRequest:
+      type: object
+      required:
+        - payment_id
+        - amount
+      properties:
+        payment_id:
+          type: string
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+        reason:
+          type: string
+        metadata:
+          type: object
+          additionalProperties: true
+
+    Refund:
+      type: object
+      properties:
+        id:
+          type: string
+        refund_id:
+          type: string
+        payment_id:
+          type: string
+        status:
+          type: string
+          enum: [pending, processing, succeeded, failed]
+        amount:
+          type: number
+          format: double
+        currency:
+          type: string
+        provider_refund_id:
+          type: string
+        reason:
+          type: string
+        metadata:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        processed_at:
+          type: string
+          format: date-time
+
+    Customer:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        phone:
+          type: string
+
+    Pagination:
+      type: object
+      properties:
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        has_more:
+          type: boolean
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+            request_id:
+              type: string
+            timestamp:
+              type: string
+              format: date-time
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    TooManyRequests:
+      description: Too many requests
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      headers:
+        X-RateLimit-Limit:
+          schema:
+            type: integer
+        X-RateLimit-Remaining:
+          schema:
+            type: integer
+        X-RateLimit-Reset:
+          schema:
+            type: integer
+        Retry-After:
+          schema:
+            type: integer
+
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
