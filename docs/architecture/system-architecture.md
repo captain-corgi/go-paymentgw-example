@@ -151,20 +151,31 @@ graph TB
         VNPayAPI[VNPay API]
     end
     
-    Router --> Middleware Layer
-    Middleware Layer --> Interface Layer
-    Interface Layer --> Application Layer
-    Application Layer --> Domain Layer
-    Application Layer --> Infrastructure Layer
-    Infrastructure Layer --> Domain Layer
+    Router --> Auth
+    Auth --> PaymentHandler
+    PaymentHandler --> PaymentService
+    PaymentService --> Entities
+    PaymentService --> PaymentRepo
+    PaymentService --> ProviderFactory
     
-    Infrastructure Layer --> Shared Utilities
-    Interface Layer --> Shared Utilities
-    Application Layer --> Shared Utilities
+    RefundHandler --> RefundService
+    RefundService --> RefundRepo
+    
+    WebhookHandler --> WebhookService
+    
+    ProviderFactory --> StripeProvider
+    ProviderFactory --> PayPalProvider
+    ProviderFactory --> ZaloPayProvider
+    ProviderFactory --> VNPayProvider
+    ProviderFactory --> MockProvider
     
     PaymentRepo --> DB
     RefundRepo --> DB
     PostgresDB --> DB
+    
+    PaymentHandler --> LoggerUtil
+    PaymentService --> TracerUtil
+    PaymentService --> MetricsUtil
     
     LoggerUtil --> DatadogAgent
     TracerUtil --> DatadogAgent
