@@ -107,11 +107,6 @@ graph TB
     
     Validation --> Rules
     Rules --> Errors
-
-    style "Entities" fill:#e8f5e9
-    style "Value Objects" fill:#fff3e0
-    style "Interfaces" fill:#e1f5fe
-    style "Domain Logic" fill:#fce4ec
 ```
 
 **Responsibilities**:
@@ -170,11 +165,6 @@ graph TB
     
     CreatePayment --> DomainEntities
     ProcessPayment --> DomainEntities
-
-    style "Payment Service" fill:#e3f2fd
-    style "Refund Service" fill:#f3e5f5
-    style "Webhook Service" fill:#fff3e0
-    style "QR Service" fill:#e8f5e9
 ```
 
 **Responsibilities**:
@@ -236,10 +226,6 @@ graph TB
     ProviderFactory --> ZaloPayProvider
     ProviderFactory --> VNPayProvider
     ProviderFactory --> MockProvider
-
-    style "Database" fill:#e1f5fe
-    style "Payment Providers" fill:#f3e5f5
-    style "External Services" fill:#fff3e0
 ```
 
 **Responsibilities**:
@@ -298,10 +284,6 @@ graph TB
     Handlers --> Services
     Services --> Handlers
     Handlers --> ResponseDTOs
-
-    style "Handlers" fill:#fff3e0
-    style "Middleware" fill:#f3e5f5
-    style "DTOs" fill:#e8f5e9
 ```
 
 **Responsibilities**:

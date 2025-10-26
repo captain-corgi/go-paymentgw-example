@@ -174,12 +174,6 @@ graph TB
     PayPalProvider --> PayPalAPI
     ZaloPayProvider --> ZaloPayAPI
     VNPayProvider --> VNPayAPI
-
-    style "Domain Layer" fill:#e8f5e9
-    style "Application Layer" fill:#fff3e0
-    style "Infrastructure Layer" fill:#e1f5fe
-    style "Interface Layer" fill:#fce4ec
-    style "Shared Utilities" fill:#f3e5f5
 ```
 
 ## Deployment Architecture
@@ -338,12 +332,6 @@ graph TB
     Application --> AuditLog
     AuditLog --> SecurityMetrics
     SecurityMetrics --> Alerting
-
-    style "Transport Security" fill:#f44336
-    style "Application Security" fill:#ff9800
-    style "Data Security" fill:#4caf50
-    style "Provider Security" fill:#2196f3
-    style "Monitoring Security" fill:#9c27b0
 ```
 
 ## Scalability Model

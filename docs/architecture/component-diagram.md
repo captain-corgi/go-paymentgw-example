@@ -123,10 +123,6 @@ graph TB
     Metrics --> DatadogAgent
 
     style WebApp fill:#4caf50
-    style "Application Services" fill:#2196f3
-    style "Domain Core" fill:#ff9800
-    style "Infrastructure" fill:#9c27b0
-    style "External Systems" fill:#f44336
 ```
 
 ## Component Interactions
@@ -243,7 +239,6 @@ graph TB
     RefundRepo --> Database
 
     style WebhookService fill:#2196f3
-    style "Provider-Specific Verification" fill:#ff9800
     style Database fill:#f44336
 ```
 
@@ -335,11 +330,6 @@ graph TD
     Middleware --> Tracer
     Middleware --> Validator
     Middleware --> Errors
-
-    style "internal/domain" fill:#4caf50
-    style "internal/application" fill:#2196f3
-    style "internal/infrastructure" fill:#9c27b0
-    style "internal/interface" fill:#ff9800
 ```
 
 ## Middleware Component Stack
@@ -414,7 +404,6 @@ graph TB
 
     style Factory fill:#ff9800
     style Interface fill:#4caf50
-    style "Provider Implementations" fill:#2196f3
 ```
 
 ## Observability Components
@@ -460,7 +449,6 @@ graph TB
     
     DatadogAgent --> DatadogCloud
 
-    style "Observability Stack" fill:#ff9800
     style DatadogAgent fill:#9c27b0
     style DatadogCloud fill:#f44336
 ```
