@@ -592,12 +592,15 @@ go-paymentgw-example/
 
 ### To-dos
 
-- [ ] Write complete project document at `docs`
-- [ ] Initialize Go module, dependencies, and directory structure
-- [ ] Create domain entities, interfaces, and value objects
+- [x] Write comprehensive SDLC documentation at `docs/` (24 files with Mermaid diagrams)
+- [x] Initialize Go module with all dependencies (go.mod, go.sum created)
+- [ ] Create configuration files (config.yaml, .env.example) with Viper setup
+- [ ] Implement shared utilities in pkg/ (logger, tracer, metrics, validator, errors)
+- [ ] Create domain entities, interfaces, and value objects with tests (TDD)
 - [ ] Set up PostgreSQL connection, migrations, and repository implementations
-- [ ] Implement Stripe, PayPal, and Mock payment providers with factory
-- [ ] Implement payment, refund, and webhook use cases
-- [ ] Create Gin REST API handlers and middleware
-- [ ] Set up configuration and dependency injection in main.go
-- [ ] Write README with API docs and setup instructions
+- [ ] Implement all payment providers (Stripe, PayPal, ZaloPay, VNPay, Mock) with factory
+- [ ] Implement payment, refund, and webhook use cases with full test coverage
+- [ ] Create Gin REST API handlers, middleware, and routing
+- [ ] Set up server entry point with dependency injection and graceful shutdown
+- [ ] Create Dockerfile, docker-compose.yml, and migration entry point
+- [ ] Run full test suite and achieve 80%+ code coverage
