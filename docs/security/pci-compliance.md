@@ -341,8 +341,9 @@ func SecurityHeaders() gin.HandlerFunc {
         c.Header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         c.Header("X-Content-Type-Options", "nosniff")
         c.Header("X-Frame-Options", "DENY")
-        c.Header("X-XSS-Protection", "1; mode=block")
         c.Header("Content-Security-Policy", "default-src 'self'")
+        c.Header("Referrer-Policy", "no-referrer")
+        c.Header("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
         c.Next()
     }
 }
@@ -368,4 +369,3 @@ trivy image payment-gateway:latest
 - [SAQ Documents](https://www.pcisecuritystandards.org/document_library?category=saqs)
 - [Stripe PCI Compliance](https://stripe.com/docs/security/guide)
 - [OWASP Payment Security](https://owasp.org/www-project-payment-application-best-practices/)
-

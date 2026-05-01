@@ -114,6 +114,10 @@ PayPal webhooks must be verified using certificates:
 
 ```go
 import (
+    "errors"
+    "io"
+    "net/http"
+
     "github.com/logpacker/PayPal-Go-SDK"
 )
 
@@ -126,7 +130,18 @@ func VerifyWebhook(req *http.Request) error {
     
     webhookID := "YOUR_WEBHOOK_ID"
     
-    body, _ := ioutil.ReadAll(req.Body)
+    if transmissionID == "" || transmissionTime == "" || certURL == "" ||
+        authAlgo == "" || transmissionSig == "" {
+        return errors.New("missing paypal webhook verification headers")
+    }
+    if err := validatePayPalCertURL(certURL); err != nil {
+        return err
+    }
+
+    body, err := io.ReadAll(io.LimitReader(req.Body, 1<<20))
+    if err != nil {
+        return err
+    }
     
     isValid := client.VerifyWebhookSignature(
         transmissionID,
@@ -280,4 +295,3 @@ import "github.com/logpacker/PayPal-Go-SDK"
 - [PayPal Go SDK](https://github.com/logpacker/PayPal-Go-SDK)
 - [Webhooks Guide](https://developer.paypal.com/docs/api-basics/notifications/webhooks/)
 - [Testing Guide](https://developer.paypal.com/docs/api-basics/sandbox/)
-

@@ -11,7 +11,7 @@ http://localhost:8080/api/v1
 All API requests require authentication via API key in the header:
 
 ```http
-Authorization: Bearer YOUR_API_KEY
+Authorization: Bearer <secret_api_key>
 ```
 
 ## Common Headers
@@ -35,7 +35,7 @@ X-Request-ID: correlation-id (optional, for tracing)
 | POST | `/webhooks/stripe` | Stripe webhook handler |
 | POST | `/webhooks/paypal` | PayPal webhook handler |
 | POST | `/webhooks/zalopay` | ZaloPay callback handler |
-| POST | `/webhooks/vnpay` | VNPay IPN handler |
+| GET | `/webhooks/vnpay` | VNPay IPN handler |
 | GET | `/health` | Basic health check |
 | GET | `/ready` | Readiness check |
 | GET | `/metrics` | Prometheus metrics |
@@ -374,6 +374,8 @@ Receive webhooks from PayPal.
 Paypal-Transmission-Id: webhook_id
 Paypal-Transmission-Time: timestamp
 Paypal-Transmission-Sig: signature_hash
+Paypal-Cert-Url: https://api-m.paypal.com/...
+Paypal-Auth-Algo: SHA256withRSA
 ```
 
 **Response:** `200 OK`
@@ -415,7 +417,7 @@ Receive callbacks from ZaloPay.
 
 Receive Instant Payment Notifications from VNPay.
 
-**Endpoint:** `POST /api/v1/webhooks/vnpay`
+**Endpoint:** `GET /api/v1/webhooks/vnpay`
 
 **Query Parameters:**
 ```
@@ -647,7 +649,7 @@ Access-Control-Allow-Headers: Authorization, Content-Type, X-Idempotency-Key
 
 ```bash
 curl -X POST https://api.example.com/api/v1/payments \
-  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Authorization: Bearer <secret_api_key>" \
   -H "Content-Type: application/json" \
   -H "X-Idempotency-Key: order-12345-payment-1" \
   -d '{
@@ -666,21 +668,21 @@ curl -X POST https://api.example.com/api/v1/payments \
 
 ```bash
 curl -X GET https://api.example.com/api/v1/payments/pay_1a2b3c4d \
-  -H "Authorization: Bearer YOUR_API_KEY"
+  -H "Authorization: Bearer <secret_api_key>"
 ```
 
 ### List Payments
 
 ```bash
 curl -X GET "https://api.example.com/api/v1/payments?status=succeeded&limit=10" \
-  -H "Authorization: Bearer YOUR_API_KEY"
+  -H "Authorization: Bearer <secret_api_key>"
 ```
 
 ### Create Refund
 
 ```bash
 curl -X POST https://api.example.com/api/v1/refunds \
-  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Authorization: Bearer <secret_api_key>" \
   -H "Content-Type: application/json" \
   -d '{
     "payment_id": "pay_1a2b3c4d",
@@ -688,4 +690,3 @@ curl -X POST https://api.example.com/api/v1/refunds \
     "reason": "customer_request"
   }'
 ```
-

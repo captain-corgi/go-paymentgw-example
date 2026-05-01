@@ -61,6 +61,7 @@ type CreateOrderRequest struct {
 import (
     "crypto/hmac"
     "crypto/sha256"
+    "crypto/subtle"
     "encoding/hex"
     "fmt"
 )
@@ -139,7 +140,7 @@ func VerifyCallback(data string, mac string, key2 string) error {
     h.Write([]byte(data))
     expectedMAC := hex.EncodeToString(h.Sum(nil))
     
-    if mac != expectedMAC {
+    if subtle.ConstantTimeCompare([]byte(mac), []byte(expectedMAC)) != 1 {
         return errors.New("invalid MAC signature")
     }
     
@@ -311,4 +312,3 @@ import "github.com/zpmep/rsautil"
 - [ZaloPay API Documentation](https://docs.zalopay.vn/)
 - [ZaloPay Developer Portal](https://developer.zalopay.vn/)
 - [Integration Guide](https://docs.zalopay.vn/docs/guides/integration-guide/intro)
-
