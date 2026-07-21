@@ -12,7 +12,7 @@ Primary authentication method for API access.
 
 **Header Format:**
 ```http
-Authorization: Bearer sk_live_your_api_key_here
+Authorization: Bearer <secret_api_key>
 ```
 
 **Key Types:**
@@ -65,6 +65,7 @@ For high-security operations, implement request signing.
 import (
     "crypto/hmac"
     "crypto/sha256"
+    "crypto/subtle"
     "encoding/hex"
 )
 
@@ -176,10 +177,7 @@ func RequirePermission(perm Permission) gin.HandlerFunc {
         account := c.MustGet("account").(*Account)
         
         if !account.HasPermission(perm) {
-            c.JSON(403, gin.H{
-                "error": "insufficient permissions",
-                "required": perm,
-            })
+            c.JSON(403, gin.H{"error": "insufficient permissions"})
             c.Abort()
             return
         }
@@ -243,6 +241,11 @@ func HashAPIKey(key string) string {
     hash := sha256.Sum256([]byte(key))
     return hex.EncodeToString(hash[:])
 }
+
+func VerifyAPIKeyHash(candidateKey, storedHash string) bool {
+    candidateHash := HashAPIKey(candidateKey)
+    return subtle.ConstantTimeCompare([]byte(candidateHash), []byte(storedHash)) == 1
+}
 ```
 
 ### Key Rotation
@@ -284,6 +287,7 @@ func RotateAPIKey(accountID string, oldKey string) (*APIKey, error) {
 
 - **Never log API keys** in plain text
 - **Hash keys** before storage
+- **Compare key hashes in constant time** to avoid timing attacks
 - **Use environment variables** for key storage
 - **Rotate keys** regularly
 - **Revoke compromised keys** immediately
@@ -316,7 +320,7 @@ func ValidateRequest(c *gin.Context) error {
         account.Secret,
     )
     
-    if signature != expected {
+    if subtle.ConstantTimeCompare([]byte(signature), []byte(expected)) != 1 {
         return errors.New("invalid signature")
     }
     
@@ -417,6 +421,7 @@ func LogAuthEvent(event AuthEvent) {
         "account_id": event.AccountID,
         "ip":         event.IPAddress,
         "user_agent": event.UserAgent,
+        "request_id": event.RequestID,
         "timestamp":  event.Timestamp,
         "success":    event.Success,
     }).Info("auth event")
@@ -478,4 +483,3 @@ func TestAPIKeyAuth(t *testing.T) {
 - [OWASP API Security Top 10](https://owasp.org/www-project-api-security/)
 - [OAuth 2.0 RFC](https://tools.ietf.org/html/rfc6749)
 - [API Key Best Practices](https://cloud.google.com/endpoints/docs/openapi/when-why-api-key)
-

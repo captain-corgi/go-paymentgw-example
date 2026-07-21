@@ -48,7 +48,7 @@ sequenceDiagram
     Customer->>Merchant: Redirected with payment result
     
     Note over Customer,Bank: 4. IPN Callback (Asynchronous)
-    VNPay->>API: POST /api/v1/webhooks/vnpay (IPN)
+    VNPay->>API: GET /api/v1/webhooks/vnpay (IPN)
     activate API
     
     API->>API: Extract IPN parameters
@@ -209,4 +209,3 @@ flowchart TD
 - [ ] Test error scenarios
 - [ ] Verify webhook retry handling
 - [ ] Document customer-facing error messages
-

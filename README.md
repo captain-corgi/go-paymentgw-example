@@ -111,7 +111,7 @@ Set the `ENV` variable to switch environments:
 - `POST /api/v1/webhooks/stripe` - Stripe webhooks
 - `POST /api/v1/webhooks/paypal` - PayPal webhooks
 - `POST /api/v1/webhooks/zalopay` - ZaloPay callbacks
-- `POST /api/v1/webhooks/vnpay` - VNPay IPN
+- `GET /api/v1/webhooks/vnpay` - VNPay IPN
 
 ### Health & Monitoring
 
@@ -281,7 +281,7 @@ Configure Datadog:
 ```env
 DATADOG_ENABLED=true
 DATADOG_AGENT_HOST=datadog-agent
-DD_API_KEY=your_api_key
+DD_API_KEY=<datadog_api_key>
 ```
 
 ### Health Checks
@@ -335,4 +335,3 @@ For questions or issues, please open an issue on GitHub or contact the team.
 ---
 
 **Built with ❤️ using Go and Clean Architecture principles**
-

@@ -73,8 +73,8 @@ erDiagram
         string provider_type "Provider name"
         string provider_event_id "Provider's event/webhook ID"
         string status "Current status"
-        jsonb request_data "Request payload"
-        jsonb response_data "Response payload"
+        jsonb request_metadata "Sanitized request metadata"
+        jsonb response_metadata "Sanitized response metadata"
         string correlation_id "For distributed tracing"
         timestamp created_at
     }
@@ -94,8 +94,8 @@ erDiagram
         string event_id UK "Provider's event ID"
         string provider_type "stripe, paypal, zalopay, vnpay"
         string event_type "payment.succeeded, refund.processed, etc"
-        jsonb payload "Full webhook payload"
-        string signature "Webhook signature"
+        string payload_digest "SHA-256 digest of webhook payload"
+        string signature_digest "SHA-256 digest of webhook signature"
         boolean verified "Signature verification result"
         boolean processed "Processing status"
         string processing_error "Error if processing failed"
@@ -229,8 +229,8 @@ CREATE TABLE transactions (
     provider_type VARCHAR(50),
     provider_event_id VARCHAR(255),
     status VARCHAR(50),
-    request_data JSONB,
-    response_data JSONB,
+    request_metadata JSONB,
+    response_metadata JSONB,
     correlation_id VARCHAR(255),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -247,6 +247,7 @@ CREATE INDEX idx_transactions_correlation_id ON transactions(correlation_id);
 - Immutable audit trail
 - Debugging and reconciliation
 - Distributed tracing support
+- Store only sanitized metadata, never provider credentials or full request/response bodies
 
 ### Idempotency Keys Table
 
@@ -272,6 +273,7 @@ CREATE INDEX idx_idempotency_keys_resource ON idempotency_keys(resource_type, re
 - Prevent duplicate payments
 - Return cached responses for duplicate requests
 - Automatic expiration via TTL
+- Cached responses must be sanitized before storage and must not include secrets, raw provider payloads, or cardholder data
 
 ### Webhook Events Table
 
@@ -283,8 +285,8 @@ CREATE TABLE webhook_events (
     event_id VARCHAR(255) UNIQUE NOT NULL,
     provider_type VARCHAR(50) NOT NULL,
     event_type VARCHAR(100) NOT NULL,
-    payload JSONB NOT NULL,
-    signature TEXT,
+    payload_digest VARCHAR(64) NOT NULL,
+    signature_digest VARCHAR(64),
     verified BOOLEAN DEFAULT FALSE,
     processed BOOLEAN DEFAULT FALSE,
     processing_error TEXT,
@@ -307,6 +309,7 @@ CREATE INDEX idx_webhook_events_received_at ON webhook_events(received_at);
 - Idempotent webhook processing
 - Webhook replay capability
 - Debugging webhook issues
+- Store payload and signature digests instead of full webhook bodies or signatures unless encrypted quarantine storage is explicitly required
 
 ## Database Schema Visualization
 
@@ -493,4 +496,3 @@ migrate -path migrations -database "postgres://..." down 1
 - Backup before production migration
 - Use transactions when possible
 - Plan for zero-downtime migrations
-

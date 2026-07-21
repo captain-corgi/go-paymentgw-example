@@ -11,6 +11,13 @@ All incoming webhooks must be verified to ensure they originate from legitimate 
 **Algorithm**: HMAC SHA256
 
 ```go
+func DigestSecret(value string) string {
+    digest := sha256.Sum256([]byte(value))
+    return hex.EncodeToString(digest[:])
+}
+```
+
+```go
 import (
     "github.com/stripe/stripe-go/v76/webhook"
 )
@@ -38,11 +45,27 @@ func VerifyPayPalWebhook(payload []byte, headers map[string]string, webhookID st
     transmissionID := headers["Paypal-Transmission-Id"]
     transmissionTime := headers["Paypal-Transmission-Time"]
     certURL := headers["Paypal-Cert-Url"]
+    authAlgo := headers["Paypal-Auth-Algo"]
     transmissionSig := headers["Paypal-Transmission-Sig"]
-    
-    // Verify using PayPal SDK
-    // Implementation depends on paypal SDK
-    return nil
+
+    if transmissionID == "" || transmissionTime == "" || certURL == "" ||
+        authAlgo == "" || transmissionSig == "" || webhookID == "" {
+        return errors.New("missing paypal webhook verification fields")
+    }
+    if err := validatePayPalCertURL(certURL); err != nil {
+        return err
+    }
+
+    // Verify via PayPal's webhook verification API or an SDK wrapper.
+    return paypalClient.VerifyWebhookSignature(
+        transmissionID,
+        transmissionTime,
+        certURL,
+        authAlgo,
+        transmissionSig,
+        webhookID,
+        payload,
+    )
 }
 ```
 
@@ -51,6 +74,9 @@ func VerifyPayPalWebhook(payload []byte, headers map[string]string, webhookID st
 - `Paypal-Transmission-Time`: Timestamp
 - `Paypal-Transmission-Sig`: Signature
 - `Paypal-Cert-Url`: Certificate URL
+- `Paypal-Auth-Algo`: Signing algorithm
+
+Only accept PayPal certificate URLs over HTTPS from documented PayPal hosts before fetching or passing them to an SDK to prevent SSRF.
 
 ### ZaloPay Callback Verification
 
@@ -60,6 +86,7 @@ func VerifyPayPalWebhook(payload []byte, headers map[string]string, webhookID st
 import (
     "crypto/hmac"
     "crypto/sha256"
+    "crypto/subtle"
     "encoding/hex"
 )
 
@@ -68,7 +95,7 @@ func VerifyZaloPayCallback(data, mac, key string) error {
     h.Write([]byte(data))
     expectedMAC := hex.EncodeToString(h.Sum(nil))
     
-    if mac != expectedMAC {
+    if subtle.ConstantTimeCompare([]byte(mac), []byte(expectedMAC)) != 1 {
         return errors.New("invalid MAC signature")
     }
     return nil
@@ -90,19 +117,23 @@ func VerifyZaloPayCallback(data, mac, key string) error {
 ```go
 func VerifyVNPayIPN(params map[string]string, hashSecret string) error {
     receivedHash := params["vnp_SecureHash"]
-    delete(params, "vnp_SecureHash")
-    delete(params, "vnp_SecureHashType")
+    signedParams := make(map[string]string, len(params))
+    for k, v := range params {
+        if k != "vnp_SecureHash" && k != "vnp_SecureHashType" {
+            signedParams[k] = v
+        }
+    }
     
     // Sort parameters and build string
     var keys []string
-    for k := range params {
+    for k := range signedParams {
         keys = append(keys, k)
     }
     sort.Strings(keys)
     
     var parts []string
     for _, k := range keys {
-        parts = append(parts, k+"="+params[k])
+        parts = append(parts, k+"="+signedParams[k])
     }
     data := strings.Join(parts, "&")
     
@@ -111,7 +142,7 @@ func VerifyVNPayIPN(params map[string]string, hashSecret string) error {
     h.Write([]byte(data))
     expectedHash := hex.EncodeToString(h.Sum(nil))
     
-    if receivedHash != expectedHash {
+    if subtle.ConstantTimeCompare([]byte(receivedHash), []byte(expectedHash)) != 1 {
         return errors.New("invalid signature")
     }
     return nil
@@ -135,21 +166,29 @@ flowchart TD
 
 ## Security Best Practices
 
-### 1. Timestamp Validation
+### 1. Constant-Time Signature Comparison
+
+Use `crypto/subtle.ConstantTimeCompare` for all HMAC comparisons so signature validation does not leak timing information.
+
+### 2. Timestamp Validation
 
 Reject webhooks with old timestamps to prevent replay attacks:
 
 ```go
 func ValidateTimestamp(timestamp int64, maxAge time.Duration) error {
-    age := time.Since(time.Unix(timestamp, 0))
-    if age > maxAge {
+    now := time.Now()
+    eventTime := time.Unix(timestamp, 0)
+    if eventTime.After(now.Add(5 * time.Minute)) {
+        return errors.New("webhook timestamp is in the future")
+    }
+    if now.Sub(eventTime) > maxAge {
         return errors.New("webhook timestamp too old")
     }
     return nil
 }
 ```
 
-### 2. Idempotency Check
+### 3. Idempotency Check
 
 Check if webhook event was already processed:
 
@@ -162,14 +201,24 @@ func IsWebhookProcessed(eventID string) bool {
 }
 ```
 
-### 3. IP Whitelisting (Optional)
+### 4. IP Whitelisting (Optional)
 
 Verify webhook origin IP against provider's IP ranges:
 
 ```go
 func IsIPWhitelisted(ip string, whitelist []string) bool {
-    for _, allowedIP := range whitelist {
-        if ip == allowedIP {
+    clientIP, err := netip.ParseAddr(ip)
+    if err != nil {
+        return false
+    }
+
+    for _, allowedRange := range whitelist {
+        prefix, err := netip.ParsePrefix(allowedRange)
+        if err == nil && prefix.Contains(clientIP) {
+            return true
+        }
+        allowedIP, err := netip.ParseAddr(allowedRange)
+        if err == nil && allowedIP == clientIP {
             return true
         }
     }
@@ -177,7 +226,7 @@ func IsIPWhitelisted(ip string, whitelist []string) bool {
 }
 ```
 
-### 4. Rate Limiting
+### 5. Rate Limiting
 
 Implement rate limiting for webhook endpoints:
 
@@ -186,6 +235,10 @@ Implement rate limiting for webhook endpoints:
 limiter := rate.NewLimiter(rate.Limit(100/60), 100)
 ```
 
+### 6. Request Body Limits
+
+Apply a strict maximum body size before reading webhook payloads to avoid memory exhaustion from oversized requests.
+
 ## Verification Implementation
 
 ### Generic Webhook Handler
@@ -193,11 +246,13 @@ limiter := rate.NewLimiter(rate.Limit(100/60), 100)
 ```go
 type WebhookVerifier interface {
     Verify(payload []byte, headers map[string]string) error
+    ProviderName() string
 }
 
 func HandleWebhook(w http.ResponseWriter, r *http.Request, verifier WebhookVerifier) {
     // Read payload
-    payload, err := ioutil.ReadAll(r.Body)
+    r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // 1 MiB
+    payload, err := io.ReadAll(r.Body)
     if err != nil {
         http.Error(w, "Failed to read body", http.StatusBadRequest)
         return
@@ -206,12 +261,14 @@ func HandleWebhook(w http.ResponseWriter, r *http.Request, verifier WebhookVerif
     // Extract headers
     headers := make(map[string]string)
     for k, v := range r.Header {
-        headers[k] = v[0]
+        if len(v) > 0 {
+            headers[k] = v[0]
+        }
     }
     
     // Verify signature
     if err := verifier.Verify(payload, headers); err != nil {
-        log.Error("Webhook verification failed", "error", err)
+        log.Warn("Webhook verification failed", "provider", verifier.ProviderName())
         http.Error(w, "Invalid signature", http.StatusBadRequest)
         return
     }
@@ -308,4 +365,3 @@ const (
 - [PayPal Webhook Verification](https://developer.paypal.com/docs/api-basics/notifications/webhooks/notification-messages/#verify-webhook-signature)
 - [ZaloPay Documentation](https://docs.zalopay.vn/)
 - [VNPay API Specification](https://sandbox.vnpayment.vn/apis/docs/)
-

@@ -195,9 +195,44 @@ paths:
       summary: PayPal webhook
       description: Receive webhooks from PayPal
       operationId: paypalWebhook
+      parameters:
+        - name: Paypal-Transmission-Id
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Paypal-Transmission-Time
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Paypal-Transmission-Sig
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Paypal-Cert-Url
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uri
+        - name: Paypal-Auth-Algo
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
       responses:
         '200':
           description: Webhook received
+        '400':
+          description: Invalid signature
 
   /webhooks/zalopay:
     post:
@@ -206,20 +241,51 @@ paths:
       summary: ZaloPay callback
       description: Receive callbacks from ZaloPay
       operationId: zalopayCallback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZaloPayCallback'
       responses:
         '200':
           description: Callback received
+        '400':
+          description: Invalid MAC signature
 
   /webhooks/vnpay:
-    post:
+    get:
       tags:
         - Webhooks
       summary: VNPay IPN
       description: Receive Instant Payment Notifications from VNPay
       operationId: vnpayIPN
+      parameters:
+        - name: vnp_SecureHash
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: vnp_TxnRef
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: vnp_Amount
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: vnp_ResponseCode
+          in: query
+          required: true
+          schema:
+            type: string
       responses:
         '200':
           description: IPN received
+        '400':
+          description: Invalid signature
 
   /health:
     get:
@@ -264,7 +330,7 @@ components:
       type: apiKey
       in: header
       name: Authorization
-      description: 'Use "Bearer YOUR_API_KEY"'
+      description: 'Use "Bearer <secret_api_key>"'
 
   parameters:
     PaymentId:
@@ -446,6 +512,17 @@ components:
         phone:
           type: string
 
+    ZaloPayCallback:
+      type: object
+      required:
+        - data
+        - mac
+      properties:
+        data:
+          type: string
+        mac:
+          type: string
+
     Pagination:
       type: object
       properties:
@@ -525,4 +602,3 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
-

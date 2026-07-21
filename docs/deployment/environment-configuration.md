@@ -268,7 +268,7 @@ SERVER_WRITE_TIMEOUT=30s
 DB_HOST=localhost
 DB_PORT=5432
 DB_USER=paymentgw
-DB_PASSWORD=secret_password
+DB_PASSWORD=<generate-with-openssl-rand-base64-32>
 DB_NAME=paymentgw
 DB_SSL_MODE=disable
 ```
@@ -304,7 +304,7 @@ DATADOG_AGENT_PORT=8126
 DD_SERVICE=payment-gateway
 DD_ENV=dev
 DD_VERSION=1.0.0
-DD_API_KEY=your_api_key
+DD_API_KEY=<datadog_api_key>
 ```
 
 ## Environment Variable Naming
@@ -325,6 +325,7 @@ Viper automatically maps these to nested config:
 ### Development
 - Use `.env` file (not committed)
 - Environment variables
+- Generate unique local secrets with `openssl rand -base64 32`; do not reuse sample values.
 
 ### Production
 - **AWS Secrets Manager**
@@ -511,4 +512,3 @@ openssl verify $DB_SSL_CERT
 - [12-Factor App Configuration](https://12factor.net/config)
 - [Viper Documentation](https://github.com/spf13/viper)
 - [Docker Compose Documentation](https://docs.docker.com/compose/)
-

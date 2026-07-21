@@ -45,10 +45,11 @@ services:
       - DB_HOST=postgres
       - DB_PORT=5432
       - DB_USER=${DB_USER:-paymentgw}
-      - DB_PASSWORD=${DB_PASSWORD:-password}
+      - DB_PASSWORD=${DB_PASSWORD:?DB_PASSWORD is required}
       - DB_NAME=${DB_NAME:-paymentgw}
       - DATADOG_ENABLED=${DATADOG_ENABLED:-true}
       - DATADOG_AGENT_HOST=datadog-agent
+      - DB_SSL_MODE=${DB_SSL_MODE:-disable}
     depends_on:
       postgres:
         condition: service_healthy
@@ -69,10 +70,10 @@ services:
     container_name: payment-gateway-db
     environment:
       - POSTGRES_USER=${DB_USER:-paymentgw}
-      - POSTGRES_PASSWORD=${DB_PASSWORD:-password}
+      - POSTGRES_PASSWORD=${DB_PASSWORD:?DB_PASSWORD is required}
       - POSTGRES_DB=${DB_NAME:-paymentgw}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -95,8 +96,9 @@ services:
       - DB_HOST=postgres
       - DB_PORT=5432
       - DB_USER=${DB_USER:-paymentgw}
-      - DB_PASSWORD=${DB_PASSWORD:-password}
+      - DB_PASSWORD=${DB_PASSWORD:?DB_PASSWORD is required}
       - DB_NAME=${DB_NAME:-paymentgw}
+      - DB_SSL_MODE=${DB_SSL_MODE:-disable}
     depends_on:
       postgres:
         condition: service_healthy
@@ -117,8 +119,8 @@ services:
       - DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL=true
       - DD_CONTAINER_EXCLUDE="name:datadog-agent"
     ports:
-      - "8126:8126" # APM
-      - "8125:8125/udp" # DogStatsD
+      - "127.0.0.1:8126:8126" # APM
+      - "127.0.0.1:8125:8125/udp" # DogStatsD
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /proc/:/host/proc/:ro
@@ -159,11 +161,13 @@ RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o server ./cmd/serv
 RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o migrate ./cmd/migrate
 
 # Runtime stage
-FROM alpine:latest AS runtime
+FROM alpine:3.21 AS runtime
 
 RUN apk --no-cache add ca-certificates wget
 
 WORKDIR /app
+
+RUN addgroup -S app && adduser -S app -G app
 
 # Copy binaries from builder
 COPY --from=builder /build/server .
@@ -175,6 +179,8 @@ COPY migrations/ ./migrations/
 
 # Expose port
 EXPOSE 8080
+
+USER app
 
 # Run server by default
 CMD ["/app/server"]
@@ -192,8 +198,9 @@ ENV=dev
 DB_HOST=postgres
 DB_PORT=5432
 DB_USER=paymentgw
-DB_PASSWORD=password
+DB_PASSWORD=<generate-with-openssl-rand-base64-32>
 DB_NAME=paymentgw
+DB_SSL_MODE=disable
 DB_MAX_CONNECTIONS=25
 DB_MAX_IDLE_CONNECTIONS=10
 
@@ -225,7 +232,7 @@ VNPAY_HASH_SECRET=...
 DATADOG_ENABLED=true
 DATADOG_AGENT_HOST=datadog-agent
 DATADOG_AGENT_PORT=8126
-DD_API_KEY=your_datadog_api_key
+DD_API_KEY=<datadog_api_key>
 DD_SITE=datadoghq.com
 
 # Application
@@ -430,4 +437,3 @@ ports:
 docker system prune -a
 docker volume prune
 ```
-
